@@ -16,7 +16,10 @@ describe('PharmaHttpClient', () => {
         HttpResponse.json({ results: [{ recall_number: 'D-1', recalling_firm: 'Acme' }] }),
       ),
       http.get('https://api.fda.gov/device/510k.json', () =>
-        HttpResponse.json({ error: { code: 'NOT_FOUND', message: 'No matches found!' } }, { status: 404 }),
+        HttpResponse.json(
+          { error: { code: 'NOT_FOUND', message: 'No matches found!' } },
+          { status: 404 },
+        ),
       ),
       http.get('https://clinicaltrials.gov/api/v2/studies', () =>
         HttpResponse.json({
@@ -33,5 +36,21 @@ describe('PharmaHttpClient', () => {
     expect(recalls).toHaveLength(1);
     expect(devices).toEqual([]);
     expect(trials[0]?.protocolSection?.identificationModule?.nctId).toBe('NCT000001');
+  });
+
+  it('sends the phase as the v2 filter.advanced AREA[Phase] filter, not as a keyword', async () => {
+    let seen: URL | undefined;
+    server.use(
+      http.get('https://clinicaltrials.gov/api/v2/studies', ({ request }) => {
+        seen = new URL(request.url);
+        return HttpResponse.json({ studies: [] });
+      }),
+    );
+
+    const client = new PharmaHttpClient();
+    await client.searchClinicalTrials({ query: 'osimertinib', phase: 'Phase 3', limit: 5 });
+
+    expect(seen?.searchParams.get('filter.advanced')).toBe('AREA[Phase]PHASE3');
+    expect(seen?.searchParams.get('query.term')).toBe('osimertinib');
   });
 });

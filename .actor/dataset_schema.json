@@ -4,37 +4,209 @@
     "$schema": "http://json-schema.org/draft-07/schema#",
     "type": "object",
     "properties": {
-      "recordType": { "type": "string", "description": "Record type: clinical_trial, fda_recall, or fda_510k." },
-      "recordId": { "type": "string", "description": "Canonical record ID." },
-      "nctId": { "type": ["string", "null"], "description": "ClinicalTrials.gov NCT ID." },
-      "briefTitle": { "type": ["string", "null"], "description": "Clinical trial brief title." },
-      "sponsor": { "type": ["string", "null"], "description": "Lead sponsor name." },
-      "overallStatus": { "type": ["string", "null"], "description": "Trial overall status." },
-      "recallNumber": { "type": ["string", "null"], "description": "FDA enforcement recall number." },
-      "recallingFirm": { "type": ["string", "null"], "description": "Recalling firm name." },
-      "kNumber": { "type": ["string", "null"], "description": "FDA 510(k) number." },
-      "deviceName": { "type": ["string", "null"], "description": "Cleared 510(k) device name." },
-      "url": { "type": ["string", "null"], "description": "Direct source URL." }
+      "recordType": {
+        "type": "string",
+        "description": "Record type: clinical_trial, fda_recall, or fda_510k."
+      },
+      "recordId": {
+        "type": "string",
+        "description": "Canonical record ID."
+      },
+      "nctId": {
+        "type": ["string", "null"],
+        "description": "ClinicalTrials.gov NCT ID."
+      },
+      "briefTitle": {
+        "type": ["string", "null"],
+        "description": "Clinical trial brief title."
+      },
+      "sponsor": {
+        "type": ["string", "null"],
+        "description": "Lead sponsor name."
+      },
+      "overallStatus": {
+        "type": ["string", "null"],
+        "description": "Trial overall status."
+      },
+      "recallNumber": {
+        "type": ["string", "null"],
+        "description": "FDA enforcement recall number."
+      },
+      "recallingFirm": {
+        "type": ["string", "null"],
+        "description": "Recalling firm name."
+      },
+      "kNumber": {
+        "type": ["string", "null"],
+        "description": "FDA 510(k) number."
+      },
+      "deviceName": {
+        "type": ["string", "null"],
+        "description": "Cleared 510(k) device name."
+      },
+      "url": {
+        "type": ["string", "null"],
+        "description": "Source URL (ClinicalTrials.gov study page or FDA 510(k) database page; not set on recalls)."
+      },
+      "officialTitle": {
+        "type": ["string", "null"],
+        "description": "clinical_trial: official title."
+      },
+      "sponsorClass": {
+        "type": ["string", "null"],
+        "description": "clinical_trial: lead sponsor class (INDUSTRY, NIH, OTHER...)."
+      },
+      "phases": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "clinical_trial: phases (e.g. PHASE2, PHASE3)."
+      },
+      "enrollmentCount": {
+        "type": ["integer", "null"],
+        "description": "clinical_trial: enrollment count."
+      },
+      "conditions": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "clinical_trial: conditions studied."
+      },
+      "interventions": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "clinical_trial: intervention names."
+      },
+      "startDate": {
+        "type": ["string", "null"],
+        "description": "clinical_trial: start date as published (YYYY-MM-DD or YYYY-MM)."
+      },
+      "completionDate": {
+        "type": ["string", "null"],
+        "description": "clinical_trial: completion date as published."
+      },
+      "locationsCount": {
+        "type": "integer",
+        "description": "clinical_trial: number of listed sites."
+      },
+      "category": {
+        "type": ["string", "null"],
+        "description": "fda_recall: drug, device or food."
+      },
+      "productDescription": {
+        "type": ["string", "null"],
+        "description": "fda_recall: recalled product description."
+      },
+      "reasonForRecall": {
+        "type": ["string", "null"],
+        "description": "fda_recall: reason for recall."
+      },
+      "classification": {
+        "type": ["string", "null"],
+        "description": "fda_recall: Class I, II or III."
+      },
+      "status": {
+        "type": ["string", "null"],
+        "description": "fda_recall: recall status (Ongoing, Terminated, Completed)."
+      },
+      "reportDate": {
+        "type": ["string", "null"],
+        "description": "fda_recall: report date (YYYYMMDD)."
+      },
+      "state": {
+        "type": ["string", "null"],
+        "description": "fda_recall: recalling firm state."
+      },
+      "country": {
+        "type": ["string", "null"],
+        "description": "fda_recall: recalling firm country."
+      },
+      "distributionPattern": {
+        "type": ["string", "null"],
+        "description": "fda_recall: distribution pattern."
+      },
+      "applicant": {
+        "type": ["string", "null"],
+        "description": "fda_510k: applicant."
+      },
+      "decisionDescription": {
+        "type": ["string", "null"],
+        "description": "fda_510k: decision (e.g. Substantially Equivalent)."
+      },
+      "decisionDate": {
+        "type": ["string", "null"],
+        "description": "fda_510k: decision date (YYYY-MM-DD)."
+      },
+      "productCode": {
+        "type": ["string", "null"],
+        "description": "fda_510k: FDA product code."
+      },
+      "advisoryCommittee": {
+        "type": ["string", "null"],
+        "description": "fda_510k: advisory committee."
+      },
+      "clearanceType": {
+        "type": ["string", "null"],
+        "description": "fda_510k: clearance type (Traditional, Special, Abbreviated)."
+      }
     },
     "required": ["recordType", "recordId"]
   },
   "views": {
     "overview": {
       "title": "Pharma & FDA Regulatory Overview",
+      "description": "One row per record: trials show title, sponsor and status; recalls show the recalling firm; 510(k) records show the device.",
       "transformation": {
-        "fields": ["recordType", "recordId", "briefTitle", "sponsor", "overallStatus", "recallingFirm", "deviceName", "url"]
+        "fields": [
+          "recordType",
+          "recordId",
+          "briefTitle",
+          "sponsor",
+          "overallStatus",
+          "recallingFirm",
+          "deviceName",
+          "url"
+        ]
       },
       "display": {
         "component": "table",
         "properties": {
-          "recordType": { "label": "Type", "format": "text" },
-          "recordId": { "label": "ID", "format": "text" },
-          "briefTitle": { "label": "Trial Title", "format": "text" },
-          "sponsor": { "label": "Sponsor", "format": "text" },
-          "overallStatus": { "label": "Status", "format": "text" },
-          "recallingFirm": { "label": "Recalling Firm", "format": "text" },
-          "deviceName": { "label": "Device", "format": "text" },
-          "url": { "label": "URL", "format": "link" }
+          "recordType": {
+            "label": "Type",
+            "format": "text"
+          },
+          "recordId": {
+            "label": "ID",
+            "format": "text"
+          },
+          "briefTitle": {
+            "label": "Trial Title",
+            "format": "text"
+          },
+          "sponsor": {
+            "label": "Sponsor",
+            "format": "text"
+          },
+          "overallStatus": {
+            "label": "Status",
+            "format": "text"
+          },
+          "recallingFirm": {
+            "label": "Recalling Firm",
+            "format": "text"
+          },
+          "deviceName": {
+            "label": "Device",
+            "format": "text"
+          },
+          "url": {
+            "label": "URL",
+            "format": "link"
+          }
         }
       }
     }

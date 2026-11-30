@@ -1,5 +1,6 @@
 {
   "title": "Pharma & FDA Regulatory Intel Input",
+  "description": "Search ClinicalTrials.gov v2 studies, openFDA drug/device/food recalls or FDA 510(k) clearances. Pick a mode, then fill the filters of that source; filters of other modes are ignored.",
   "type": "object",
   "schemaVersion": 1,
   "properties": {
@@ -8,7 +9,13 @@
       "type": "string",
       "description": "Data source mode: clinical_trials, fda_recalls, or fda_510k.",
       "enum": ["clinical_trials", "fda_recalls", "fda_510k"],
-      "default": "clinical_trials"
+      "default": "clinical_trials",
+      "enumTitles": [
+        "ClinicalTrials.gov studies",
+        "openFDA recalls (drug / device / food)",
+        "openFDA 510(k) device clearances"
+      ],
+      "sectionCaption": "Source and common filters"
     },
     "query": {
       "title": "Search Query",
@@ -16,48 +23,16 @@
       "description": "General search keyword (trial term, recalled product, or 510(k) device name).",
       "editor": "textfield"
     },
-    "condition": {
-      "title": "Condition (Clinical Trials)",
-      "type": "string",
-      "description": "Disease or condition for ClinicalTrials.gov v2 (e.g. \"melanoma\").",
-      "editor": "textfield",
-      "prefill": "melanoma"
-    },
-    "intervention": {
-      "title": "Intervention / Drug (Clinical Trials)",
-      "type": "string",
-      "description": "Drug or intervention name for ClinicalTrials.gov v2.",
-      "editor": "textfield"
-    },
     "sponsor": {
       "title": "Sponsor / Firm / Applicant",
       "type": "string",
-      "description": "Trial sponsor, recalling firm, or 510(k) applicant.",
-      "editor": "textfield"
-    },
-    "recallCategory": {
-      "title": "FDA Recall Category",
-      "type": "string",
-      "description": "Enforcement endpoint category when mode=fda_recalls.",
-      "enum": ["drug", "device", "food"],
-      "default": "drug"
-    },
-    "classification": {
-      "title": "FDA Recall Classification",
-      "type": "string",
-      "description": "Optional recall class filter (e.g. \"Class I\", \"Class II\").",
+      "description": "Trial sponsor (clinical_trials), recalling firm (fda_recalls), or 510(k) applicant (fda_510k).",
       "editor": "textfield"
     },
     "status": {
       "title": "Status",
       "type": "string",
       "description": "Trial overall status (e.g. RECRUITING) or recall status (e.g. Ongoing).",
-      "editor": "textfield"
-    },
-    "phase": {
-      "title": "Trial Phase",
-      "type": "string",
-      "description": "Optional trial phase filter (e.g. PHASE3).",
       "editor": "textfield"
     },
     "maxItems": {
@@ -67,6 +42,42 @@
       "default": 20,
       "minimum": 1,
       "maximum": 100
+    },
+    "condition": {
+      "title": "Condition (Clinical Trials)",
+      "type": "string",
+      "description": "Disease or condition for ClinicalTrials.gov v2 (e.g. \"melanoma\"). Clear it to search only by intervention, sponsor or keyword. Ignored in FDA modes.",
+      "editor": "textfield",
+      "prefill": "melanoma",
+      "default": "melanoma",
+      "sectionCaption": "ClinicalTrials.gov filters (mode = clinical_trials)"
+    },
+    "intervention": {
+      "title": "Intervention / Drug (Clinical Trials)",
+      "type": "string",
+      "description": "Drug or intervention name for ClinicalTrials.gov v2.",
+      "editor": "textfield"
+    },
+    "phase": {
+      "title": "Trial Phase",
+      "type": "string",
+      "description": "Optional trial phase filter (e.g. PHASE3).",
+      "editor": "textfield"
+    },
+    "recallCategory": {
+      "title": "FDA Recall Category",
+      "type": "string",
+      "description": "Enforcement endpoint category when mode=fda_recalls.",
+      "enum": ["drug", "device", "food"],
+      "default": "drug",
+      "enumTitles": ["Drug", "Medical device", "Food"],
+      "sectionCaption": "openFDA recall filters (mode = fda_recalls)"
+    },
+    "classification": {
+      "title": "FDA Recall Classification",
+      "type": "string",
+      "description": "Optional recall class filter (e.g. \"Class I\", \"Class II\").",
+      "editor": "textfield"
     }
   }
 }

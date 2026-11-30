@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   buildOpenFda510kSearch,
   buildOpenFdaRecallSearch,
+  filterTrialsByPhase,
+  normalizeTrialPhase,
   parseClinicalTrialRecord,
   parseFda510kRecord,
   parseFdaRecallRecord,
@@ -90,5 +92,32 @@ describe('pharma-parsers', () => {
     expect(trial.interventions).toEqual(['Nivolumab']);
     expect(trial.locationsCount).toBe(2);
     expect(trial.url).toBe('https://clinicaltrials.gov/study/NCT02978404');
+  });
+});
+
+describe('clinical trial phase helpers', () => {
+  it('normalizes phase input to ClinicalTrials.gov enum values', () => {
+    expect(normalizeTrialPhase('PHASE3')).toBe('PHASE3');
+    expect(normalizeTrialPhase(' phase 3 ')).toBe('PHASE3');
+    expect(normalizeTrialPhase('Phase-2')).toBe('PHASE2');
+    expect(normalizeTrialPhase('3')).toBe('PHASE3');
+    expect(normalizeTrialPhase('early phase 1')).toBe('EARLY_PHASE1');
+    expect(normalizeTrialPhase('na')).toBe('NA');
+    expect(normalizeTrialPhase('')).toBeUndefined();
+    expect(normalizeTrialPhase(undefined)).toBeUndefined();
+  });
+
+  it('filters records to those whose phases include the requested phase', () => {
+    const mk = (nctId: string, phases: string[]) => ({ nctId, phases }) as never;
+    const records = [
+      mk('A', ['PHASE3']),
+      mk('B', ['NA']),
+      mk('C', ['PHASE2', 'PHASE3']),
+      mk('D', []),
+    ];
+    expect(
+      filterTrialsByPhase(records, 'Phase 3').map((r) => (r as { nctId: string }).nctId),
+    ).toEqual(['A', 'C']);
+    expect(filterTrialsByPhase(records, undefined)).toHaveLength(4);
   });
 });

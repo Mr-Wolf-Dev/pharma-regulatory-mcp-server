@@ -2,6 +2,7 @@ import { Actor } from 'apify';
 import {
   buildOpenFda510kSearch,
   buildOpenFdaRecallSearch,
+  filterTrialsByPhase,
   parseClinicalTrialRecord,
   parseFda510kRecord,
   parseFdaRecallRecord,
@@ -61,7 +62,7 @@ export async function runPharmaExtraction(
       phase: input.phase,
       limit: input.maxItems,
     });
-    records = raw.map(parseClinicalTrialRecord);
+    records = filterTrialsByPhase(raw.map(parseClinicalTrialRecord), input.phase);
   }
 
   if (records.length > 0) {

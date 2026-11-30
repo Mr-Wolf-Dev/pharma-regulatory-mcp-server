@@ -2,10 +2,7 @@ import type { AddressInfo } from 'node:net';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import {
-  runPharmaExtraction,
-  type PharmaBillingEvent,
-} from '../../src/adapters/apify-actor.js';
+import { runPharmaExtraction, type PharmaBillingEvent } from '../../src/adapters/apify-actor.js';
 import { createPharmaMcpHttpServer } from '../../src/adapters/mcp-server.js';
 import type { PharmaSource } from '../../src/ports/pharma-source.js';
 import type { BillingMeter } from '../../src/shared/billing-meter.js';
@@ -102,10 +99,53 @@ describe('Pharma Regulatory Actor & Streamable HTTP MCP Server', () => {
     ]);
   });
 
+  it('drops trials whose phase does not match the requested phase (actor and MCP)', async () => {
+    const study = (nctId: string, phases: string[]) => ({
+      protocolSection: { identificationModule: { nctId }, designModule: { phases } },
+    });
+    const mixedSource: PharmaSource = {
+      ...fakeSource,
+      async searchClinicalTrials() {
+        return [
+          study('NCT1', ['PHASE3']),
+          study('NCT2', ['NA']),
+          study('NCT3', ['PHASE2', 'PHASE3']),
+        ];
+      },
+    };
+    const trials = await runPharmaExtraction(
+      { mode: 'clinical_trials', condition: 'x', phase: 'PHASE3' },
+      { source: mixedSource, billing, pushData: async () => undefined },
+    );
+    expect(trials.map((t) => (t as { nctId: string }).nctId)).toEqual(['NCT1', 'NCT3']);
+
+    const server = createPharmaMcpHttpServer({ source: mixedSource, billing });
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', () => resolve()));
+    const port = (server.address() as AddressInfo).port;
+    const client = new Client({ name: 'phase-client', version: '1.0.0' });
+    await client.connect(
+      new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${port}/mcp`)),
+    );
+    const res = await client.callTool({
+      name: 'search_clinical_trials',
+      arguments: { condition: 'x', phase: 'PHASE3' },
+    });
+    const body = JSON.parse((res.content as Array<{ text: string }>)[0]?.text ?? '{}');
+    expect(body.studies.map((t: { nctId: string }) => t.nctId)).toEqual(['NCT1', 'NCT3']);
+    await client.close();
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  });
+
   it('serves /mcp/.well-known/glama.json and all 3 Pharma MCP tools', async () => {
     charges.length = 0;
+    delete process.env.GLAMA_CLAIM_TOKEN;
+    const glamaMissing = await fetch(`${baseUrl}/mcp/.well-known/glama.json`);
+    expect(glamaMissing.status).toBe(404);
+    process.env.GLAMA_CLAIM_TOKEN = 'glama_claim_test';
     const glamaRes = await fetch(`${baseUrl}/mcp/.well-known/glama.json`);
+    delete process.env.GLAMA_CLAIM_TOKEN;
     expect(glamaRes.status).toBe(200);
+    expect(await glamaRes.json()).toMatchObject({ claim: 'glama_claim_test' });
 
     const client = new Client({ name: 'test-client', version: '1.0.0' });
     const transport = new StreamableHTTPClientTransport(new URL(`${baseUrl}/mcp`));
@@ -118,17 +158,26 @@ describe('Pharma Regulatory Actor & Streamable HTTP MCP Server', () => {
       'search_clinical_trials',
     ]);
 
-    const r1 = await client.callTool({ name: 'search_fda_recalls', arguments: { category: 'drug' } });
+    const r1 = await client.callTool({
+      name: 'search_fda_recalls',
+      arguments: { category: 'drug' },
+    });
     expect(
       JSON.parse((r1.content as Array<{ type: string; text: string }>)[0]?.text ?? '{}').count,
     ).toBe(1);
 
-    const r2 = await client.callTool({ name: 'search_fda_device_510k', arguments: { deviceName: 'Monitor' } });
+    const r2 = await client.callTool({
+      name: 'search_fda_device_510k',
+      arguments: { deviceName: 'Monitor' },
+    });
     expect(
       JSON.parse((r2.content as Array<{ type: string; text: string }>)[0]?.text ?? '{}').count,
     ).toBe(1);
 
-    const r3 = await client.callTool({ name: 'search_clinical_trials', arguments: { condition: 'melanoma' } });
+    const r3 = await client.callTool({
+      name: 'search_clinical_trials',
+      arguments: { condition: 'melanoma' },
+    });
     expect(
       JSON.parse((r3.content as Array<{ type: string; text: string }>)[0]?.text ?? '{}').count,
     ).toBe(1);

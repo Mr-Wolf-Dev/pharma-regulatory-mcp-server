@@ -10,6 +10,7 @@ import type {
   PharmaSource,
   RecallQuery,
 } from '../ports/pharma-source.js';
+import { normalizeTrialPhase } from '../domain/pharma-parsers.js';
 import { fetchJsonWithRetry } from '../shared/http-client.js';
 
 async function fetchOpenFdaResults<T>(url: string): Promise<T[]> {
@@ -66,9 +67,8 @@ export class PharmaHttpClient implements PharmaSource {
     if (query.intervention) params.set('query.intr', query.intervention);
     if (query.sponsor) params.set('query.spons', query.sponsor);
     if (query.status) params.set('filter.overallStatus', query.status.toUpperCase());
-    if (query.phase) {
-      params.set('query.term', [query.query, query.phase].filter(Boolean).join(' '));
-    }
+    const phase = normalizeTrialPhase(query.phase);
+    if (phase) params.set('filter.advanced', `AREA[Phase]${phase}`);
 
     const url = `https://clinicaltrials.gov/api/v2/studies?${params.toString()}`;
     const res = await fetchJsonWithRetry<{ studies?: RawClinicalTrialStudy[] }>(url);

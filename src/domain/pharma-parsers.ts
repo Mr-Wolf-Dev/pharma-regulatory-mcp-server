@@ -1,8 +1,4 @@
-import type {
-  ClinicalTrialRecord,
-  Fda510kRecord,
-  FdaRecallRecord,
-} from './pharma-schema.js';
+import type { ClinicalTrialRecord, Fda510kRecord, FdaRecallRecord } from './pharma-schema.js';
 
 function quoteLucene(value: string): string {
   const escaped = value.replace(/["\\]/g, '').trim();
@@ -179,9 +175,7 @@ export function parseClinicalTrialRecord(raw: RawClinicalTrialStudy): ClinicalTr
     overallStatus: statusMod?.overallStatus ?? null,
     phases: Array.isArray(designMod?.phases) ? designMod.phases : [],
     enrollmentCount:
-      typeof designMod?.enrollmentInfo?.count === 'number'
-        ? designMod.enrollmentInfo.count
-        : null,
+      typeof designMod?.enrollmentInfo?.count === 'number' ? designMod.enrollmentInfo.count : null,
     conditions: Array.isArray(ps?.conditionsModule?.conditions)
       ? ps.conditionsModule.conditions
       : [],
@@ -193,4 +187,32 @@ export function parseClinicalTrialRecord(raw: RawClinicalTrialStudy): ClinicalTr
       : 0,
     url: `https://clinicaltrials.gov/study/${encodeURIComponent(nctId)}`,
   };
+}
+
+/**
+ * Normalizes a user-supplied phase ("PHASE3", "Phase 3", "3", "early phase 1", "na")
+ * to the ClinicalTrials.gov v2 enum value. Returns undefined for empty input.
+ */
+export function normalizeTrialPhase(phase: string | undefined): string | undefined {
+  const raw =
+    phase
+      ?.trim()
+      .toUpperCase()
+      .replace(/[\s_-]+/g, '') ?? '';
+  if (!raw) return undefined;
+  if (/^[1-4]$/.test(raw)) return `PHASE${raw}`;
+  if (raw === 'EARLYPHASE1') return 'EARLY_PHASE1';
+  return raw;
+}
+
+/**
+ * Defensive post-filter: keeps only records whose phases include the requested phase.
+ */
+export function filterTrialsByPhase<T extends { phases: string[] }>(
+  records: T[],
+  phase: string | undefined,
+): T[] {
+  const wanted = normalizeTrialPhase(phase);
+  if (!wanted) return records;
+  return records.filter((r) => r.phases.includes(wanted));
 }

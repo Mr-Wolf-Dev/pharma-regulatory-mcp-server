@@ -4,6 +4,7 @@ import { z } from 'zod';
 import {
   buildOpenFda510kSearch,
   buildOpenFdaRecallSearch,
+  filterTrialsByPhase,
   parseClinicalTrialRecord,
   parseFda510kRecord,
   parseFdaRecallRecord,
@@ -30,12 +31,24 @@ export function createConfiguredMcpServer(deps: McpServerDependencies): McpServe
       description:
         'Search official openFDA enforcement recalls for drugs, medical devices, or food.',
       inputSchema: {
-        category: z.enum(['drug', 'device', 'food']).optional().describe('Recall category (default "drug")'),
+        category: z
+          .enum(['drug', 'device', 'food'])
+          .optional()
+          .describe('Recall category (default "drug")'),
         query: z.string().optional().describe('Free-text product or reason query'),
         recallingFirm: z.string().optional().describe('Recalling company/firm name'),
-        classification: z.string().optional().describe('FDA recall class (e.g. "Class I", "Class II")'),
+        classification: z
+          .string()
+          .optional()
+          .describe('FDA recall class (e.g. "Class I", "Class II")'),
         status: z.string().optional().describe('Recall status (e.g. "Ongoing", "Terminated")'),
-        maxItems: z.number().int().min(1).max(100).optional().describe('Max recalls to return (default 20)'),
+        maxItems: z
+          .number()
+          .int()
+          .min(1)
+          .max(100)
+          .optional()
+          .describe('Max recalls to return (default 20)'),
       },
     },
     async ({ category, query, recallingFirm, classification, status, maxItems }) => {
@@ -73,7 +86,13 @@ export function createConfiguredMcpServer(deps: McpServerDependencies): McpServe
       inputSchema: {
         deviceName: z.string().optional().describe('Medical device name keyword'),
         applicant: z.string().optional().describe('Applicant / manufacturer name'),
-        maxItems: z.number().int().min(1).max(100).optional().describe('Max clearances to return (default 20)'),
+        maxItems: z
+          .number()
+          .int()
+          .min(1)
+          .max(100)
+          .optional()
+          .describe('Max clearances to return (default 20)'),
       },
     },
     async ({ deviceName, applicant, maxItems }) => {
@@ -105,7 +124,13 @@ export function createConfiguredMcpServer(deps: McpServerDependencies): McpServe
         sponsor: z.string().optional().describe('Trial sponsor name'),
         status: z.string().optional().describe('Overall status (e.g. "RECRUITING", "COMPLETED")'),
         phase: z.string().optional().describe('Trial phase filter (e.g. "PHASE3")'),
-        maxItems: z.number().int().min(1).max(100).optional().describe('Max studies to return (default 20)'),
+        maxItems: z
+          .number()
+          .int()
+          .min(1)
+          .max(100)
+          .optional()
+          .describe('Max studies to return (default 20)'),
       },
     },
     async ({ query, condition, intervention, sponsor, status, phase, maxItems }) => {
@@ -118,7 +143,7 @@ export function createConfiguredMcpServer(deps: McpServerDependencies): McpServe
         phase,
         limit: maxItems ?? 20,
       });
-      const studies = raw.map(parseClinicalTrialRecord);
+      const studies = filterTrialsByPhase(raw.map(parseClinicalTrialRecord), phase);
       await deps.billing.charge('mcp-query', 1);
 
       return {
